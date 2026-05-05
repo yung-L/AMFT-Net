@@ -1,0 +1,59 @@
+# MODEL:
+#   TYPE: vssm
+#   NAME: vssm1_tiny_0230s
+#   DROP_PATH_RATE: 0.2
+#   VSSM:
+#     EMBED_DIM: 96
+#     DEPTHS: [ 2, 2, 8, 2 ]
+#     SSM_D_STATE: 1
+#     SSM_DT_RANK: "auto"
+#     SSM_RATIO: 1.0
+#     SSM_CONV: 3
+#     SSM_CONV_BIAS: false
+#     SSM_FORWARDTYPE: "v05_noz" # v3_noz
+#     MLP_RATIO: 4.0
+#     DOWNSAMPLE: "v3"
+#     PATCHEMBED: "v2"
+#     NORM_LAYER: "ln2d"
+MODEL:
+  TYPE: vssm
+  #NAME: mobile_vssm_tiny_sod  
+  DROP_PATH_RATE: 0.2
+  VSSM:
+    # =================================================================
+    # 核心架构参数 (与MobileMamba对齐)
+    # MobileMamba 是 3-stage 结构，但你的 VSSM 是 4-stage。
+    # 我们将为4个stage都进行配置。
+    # =================================================================
+    EMBED_DIM: 48               
+    DEPTHS: [2, 2, 4, 1]          # 每个stage的block数量    
+    # 为每个stage设置不同的并行策略，模仿MobileMamba的设计
+    # 早期stage，全局信息更重要；后期stage，可以适当增加局部和恒等映射
+    # GLOBAL_RATIOS: [0.3, 0.3, 0.2, 0.1]
+    # LOCAL_RATIOS: [0.7, 0.7, 0.8, 0.9]
+    GLOBAL_RATIOS: [0.7, 0.7, 0.7, 0.7]
+    LOCAL_RATIOS: [0.3, 0.3, 0.2, 0.1]
+    LOCAL_KERNEL_SIZES: [3, 3, 3, 3] # 通常保持为3即可
+
+    # =================================================================
+    # Mamba (SSM) 相关的底层参数 (可以保持默认或微调)
+    # =================================================================
+    SSM_D_STATE: 16 # MobileMamba论文中d_state=16是常见设置, 1可能太小
+    SSM_RATIO: 2.0  # MobileMamba中扩展比通常为2.0
+    SSM_DT_RANK: "auto"
+    SSM_CONV: 3
+    SSM_CONV_BIAS: True # 建议设为True，与多数实现一致
+    SSM_FORWARDTYPE: "v2" # v05_noz 可能是一个非常定制化的版本，v2是标准VSSM的常用类型
+    
+    # =================================================================
+    # 其他模型组件参数
+    # =================================================================
+    MLP_RATIO: 4.0
+    DOWNSAMPLE: "v3"
+    PATCHEMBED: "v2"
+    NORM_LAYER: "ln2d" # "ln2d" 会导致数据格式为 channel_first，而VSSM默认是channel_last。
+                     # 如果你的代码没有完美处理channel_first，建议使用 "ln" (LayerNorm)
+                     # 我们的MobileVSSBlock是按照channel_last设计的，用 "ln" 更安全。
+
+# 其他如 DATA, TRAIN, AUG, TEST 等配置可以保持你原有的设置
+# ...
