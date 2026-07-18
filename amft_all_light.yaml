@@ -1,0 +1,26 @@
+﻿experiment: amft_all_light
+script: train_with_metrics.py
+seed: 2026
+model:
+  cfg: ./models/VMamba/classification/configs/vssm/vmambav2v_tiny_224.yaml
+  depth_stage_ratios: [2, 2, 2, 2, 2]
+training:
+  epoch: 200
+  batchsize: 4
+  trainsize: 1024
+  lr: 0.0001
+  clip: 0.5
+  decay_rate: 0.1
+  decay_epoch: 60
+loss:
+  type: BCEWithLogits + Dice
+  deep_supervision_weights: [1.0, 0.8, 0.6, 0.4, 0.2]
+data:
+  rgb_root: /root/autodl-tmp/SOD_data/RGBD_for_train/RGB/
+  depth_root: /root/autodl-tmp/SOD_data/RGBD_for_train/depth/
+  gt_root: /root/autodl-tmp/SOD_data/RGBD_for_train/GT/
+  test_rgb_root: /root/autodl-tmp/SOD_data/test_in_train/RGB/
+  test_depth_root: /root/autodl-tmp/SOD_data/test_in_train/depth/
+  test_gt_root: /root/autodl-tmp/SOD_data/test_in_train/GT/
+output:
+  save_path: /root/autodl-tmp/output-amftnet-all-light/
